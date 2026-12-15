@@ -26,7 +26,13 @@ jobs:
             rm -rf "$D"
             git clone --recursive --depth 1 https://github.com/heiher/hev-socks5-tunnel "$D"
           fi
-
+      - name: Sortir l'image Mario de res/
+        run: |
+          mkdir -p tools/src_img
+          for f in app/src/main/res/drawable-nodpi/mario_source*; do
+            [ -e "$f" ] && mv "$f" tools/src_img/ || true
+          done
+          rm -f app/src/main/res/drawable-nodpi/.gitkeep
       - name: Icône Mario (mipmap-*)
         run: |
           pip install pillow
