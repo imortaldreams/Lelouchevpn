@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Lelouche" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/mario_red</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/coin_yellow</item>
+        <item name="colorTertiary">@color/pipe_green</item>
+        <item name="android:windowBackground">@color/sky_blue</item>
+        <item name="android:statusBarColor">@color/mario_red_dark</item>
+        <item name="android:navigationBarColor">@color/sky_blue</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

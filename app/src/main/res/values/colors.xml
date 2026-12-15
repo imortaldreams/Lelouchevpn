@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mario_red">#E52521</color>
+    <color name="mario_red_dark">#C81915</color>
+    <color name="sky_blue">#8EC5FC</color>
+    <color name="sky_deep">#5C94FC</color>
+    <color name="coin_yellow">#FBD000</color>
+    <color name="pipe_green">#43B047</color>
+    <color name="brick_orange">#E56B1F</color>
+    <color name="white">#FFFFFF</color>
+</resources>

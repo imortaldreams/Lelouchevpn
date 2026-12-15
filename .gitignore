@@ -1,0 +1,6 @@
+build/
+.gradle/
+local.properties
+*.jks
+app/src/main/res/mipmap-*/
+app/src/main/jni/hev-socks5-tunnel/
