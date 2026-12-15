@@ -1,0 +1,55 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KS: ${{ secrets.KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Récupérer hev-socks5-tunnel si absent
+        run: |
+          D=app/src/main/jni/hev-socks5-tunnel
+          if [ ! -f "$D/Android.mk" ]; then
+            rm -rf "$D"
+            git clone --recursive --depth 1 https://github.com/heiher/hev-socks5-tunnel "$D"
+          fi
+
+      - name: Icône Mario (mipmap-*)
+        run: |
+          pip install pillow
+          python3 tools/gen_icons.py
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: assembleDebug
+        run: gradle assembleDebug --no-daemon
+
+      - name: assembleRelease (si secrets présents)
+        if: ${{ env.HAS_KS == 'true' }}
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+          KEYSTORE_PATH="$RUNNER_TEMP/release.jks" gradle assembleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lelouchevpn-apk
+          path: app/build/outputs/apk/**/*.apk
