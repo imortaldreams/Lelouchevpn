@@ -37,6 +37,7 @@ class ArchiVpnService : VpnService() {
             ACTION_STOP -> stopTunnel()
             ACTION_START -> {
                 startFg("Connexion…")
+                if (job?.isActive == true) return START_NOT_STICKY   // AJOUT : évite un 2e démarrage de hev
                 val sid = intent.getStringExtra(EXTRA_ID)
                 val shareOn = intent.getBooleanExtra(EXTRA_SHARE, false)
                 job?.cancel()
