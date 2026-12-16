@@ -54,8 +54,13 @@ object DiagLog {
         _lines.value = runCatching { file!!.readLines().takeLast(200) }.getOrDefault(emptyList())
     }
 
+    fun clear() {
+        _lines.value = emptyList()
+        runCatching { file?.writeText("") }
+    }
+
     fun add(msg: String) {
-        val l = "${fmt.format(Date())} ${msg.replace('\n', ' ').take(1500)}"
+        val l = "${fmt.format(Date())} ${msg.replace('\n', ' ').take(3000)}"
         _lines.update { (it + l).takeLast(200) }
         runCatching { file?.appendText(l + "\n") }
         Log.i("lelouchevpn", msg)
