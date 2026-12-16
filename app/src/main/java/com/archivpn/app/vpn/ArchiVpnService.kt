@@ -66,7 +66,6 @@ class ArchiVpnService : VpnService() {
             val b = Builder()
                 .setSession("lelouchevpn")
                 .setMtu(MTU)
-                .setBlocking(false)
                 .addAddress("198.18.0.1", 32)
                 .addAddress("fc00::1", 128)
                 .addRoute("0.0.0.0", 0)
@@ -78,22 +77,27 @@ class ArchiVpnService : VpnService() {
             runCatching { b.addDisallowedApplication(packageName) }   // évite la boucle de routage
             tun = b.establish() ?: throw IllegalStateException("Permission VPN refusée")
 
-            val yml = File(filesDir, "hev.yml").apply { writeText(hevYaml()) }
+            val hevLog = File(filesDir, "hev.log")
+            if (hevLog.exists()) {
+                DiagLog.add("hev.log précédent : " + hevLog.readLines().takeLast(15).joinToString(" | "))
+                hevLog.delete()
+            }
+            val yml = File(filesDir, "hev.yml").apply { writeText(hevYaml(hevLog.absolutePath)) }
             TProxyService.TProxyStartService(yml.absolutePath, tun!!.fd)
             nativeStarted = true
 
             startFg("Tunnel actif — ${cfg.name}")
             VpnController.state.value = VpnState.CONNECTED
 
-            var last = LongArray(4)
+            var lastUp = 0L
+            var lastDown = 0L
             var tick = 0
             while (scope.isActive) {
                 delay(1000)
-                val s = TProxyService.TProxyGetStats()
-                if (s.size >= 4) {
-                    VpnController.addSample(maxOf(0, s[1] - last[1]), maxOf(0, s[3] - last[3]))
-                    last = s
-                }
+                val u = local?.up?.get() ?: 0L
+                val d = local?.down?.get() ?: 0L
+                VpnController.addSample(maxOf(0, u - lastUp), maxOf(0, d - lastDown))
+                lastUp = u; lastDown = d
                 if (++tick % 3 == 0 && !session.isConnected) throw IOException("Session SSH perdue")
             }
         } catch (e: CancellationException) {
@@ -108,26 +112,21 @@ class ArchiVpnService : VpnService() {
         }
     }
 
-    /** YAML conforme au schéma officiel de hev-socks5-tunnel. */
-    private fun hevYaml() = """
+    /** YAML conforme au schéma officiel de hev-socks5-tunnel (valeurs par défaut pour le reste). */
+    private fun hevYaml(logPath: String) = """
         tunnel:
           name: tun0
           mtu: $MTU
           multi-queue: false
           ipv4: 198.18.0.1
           ipv6: 'fc00::1'
-          icmp: true
         socks5:
           port: $SOCKS_PORT
           address: 127.0.0.1
           udp: 'udp'
         misc:
-          task-stack-size: 81920
-          tcp-buffer-size: 65536
-          connect-timeout: 5000
-          read-write-timeout: 60000
-          log-file: stderr
-          log-level: warn
+          log-file: $logPath
+          log-level: info
     """.trimIndent() + "\n"
 
     private fun cleanup() {
@@ -170,6 +169,6 @@ class ArchiVpnService : VpnService() {
         const val EXTRA_SHARE = "share"
         const val SOCKS_PORT = 1080
         const val SHARE_PORT = 8080
-        const val MTU = 8500
+        const val MTU = 1500
     }
 }
