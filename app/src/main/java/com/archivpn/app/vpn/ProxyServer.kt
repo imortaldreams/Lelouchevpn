@@ -18,6 +18,7 @@ import java.net.Socket
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Serveur SOCKS5 (CONNECT + UDP ASSOCIATE pour le DNS) et, si allowHttp, proxy HTTP/CONNECT,
@@ -35,6 +36,8 @@ class ProxyServer(
     private val pool = Executors.newCachedThreadPool()
     private var server: ServerSocket? = null
     @Volatile private var running = false
+    val up = AtomicLong()      // octets client -> SSH
+    val down = AtomicLong()    // octets SSH -> client
 
     fun start() {
         val ss = ServerSocket()
@@ -71,21 +74,22 @@ class ProxyServer(
         return Remote(ch, i, o)
     }
 
-    private fun pipe(a: InputStream, b: OutputStream) {
+    private fun pipe(a: InputStream, b: OutputStream, counter: AtomicLong) {
         val buf = ByteArray(16 * 1024)
         try {
             while (true) {
                 val n = a.read(buf)
                 if (n < 0) break
                 b.write(buf, 0, n); b.flush()
+                counter.addAndGet(n.toLong())
             }
         } catch (_: IOException) { }
     }
 
     private fun relay(c: Socket, ins: InputStream, r: Remote) {
-        val t = Thread { pipe(ins, r.out); runCatching { r.out.close() } }
+        val t = Thread { pipe(ins, r.out, up); runCatching { r.out.close() } }
         t.isDaemon = true; t.start()
-        pipe(r.inp, c.getOutputStream())
+        pipe(r.inp, c.getOutputStream(), down)
         runCatching { c.close() }; runCatching { r.ch.disconnect() }
     }
 
