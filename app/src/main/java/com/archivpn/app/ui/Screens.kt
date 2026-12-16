@@ -44,7 +44,8 @@ import java.util.UUID
 
 enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Filled.Home), Servers("Servers", Icons.Filled.Storage),
-    Config("Config", Icons.Filled.Settings), Contact("Contact", Icons.Filled.Chat)
+    Config("Config", Icons.Filled.Settings), Log("Logs", Icons.Filled.BugReport),
+    Contact("Contact", Icons.Filled.Chat)
 }
 
 @Composable
@@ -72,6 +73,7 @@ fun AppRoot(vm: MainViewModel) {
             Tab.Home -> HomeScreen(vm, onChangeLocation = { tab = Tab.Servers }, onToggle = toggle)
             Tab.Servers -> ServersScreen(vm) { tab = Tab.Home }
             Tab.Config -> ConfigAdminScreen(vm)
+            Tab.Log -> LogScreen()
             Tab.Contact -> ContactScreen()
         }
         FloatingPillNav(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
@@ -288,6 +290,24 @@ fun ContactScreen() {
                     colors = ButtonDefaults.buttonColors(containerColor = CoinYellow, contentColor = InkDark), shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth(),
                 ) { Text("REJOINDRE LE GROUPE WHATSAPP") }
             }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ LOGS
+
+@Composable
+fun LogScreen() {
+    val lines by DiagLog.lines.collectAsState()
+    val clip = LocalClipboardManager.current
+    ScreenFrame("Logs") {
+        Row(Modifier.padding(16.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button({ clip.setText(AnnotatedString(lines.joinToString("\n"))) }) { Text("Copier tout") }
+            OutlinedButton({ DiagLog.clear() }) { Text("Effacer") }
+        }
+        if (lines.isEmpty()) Text("Aucun événement.", Modifier.padding(16.dp))
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 110.dp)) {
+            items(lines.reversed()) { Text(it, fontSize = 11.sp, modifier = Modifier.padding(vertical = 3.dp)) }
         }
     }
 }
