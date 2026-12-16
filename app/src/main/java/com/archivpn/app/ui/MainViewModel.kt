@@ -43,8 +43,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hasPin() = auth.hasPin()
     fun adminLogin(pin: String) {
-        if (!auth.hasPin()) { if (pin.length >= 4) { auth.setPin(pin); adminOk.value = true } else status.value = "PIN : 4 chiffres minimum" }
-        else adminOk.value = auth.verify(pin).also { if (!it) status.value = "PIN incorrect ou verrouillé (30 s)" }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            try {
+                if (!auth.hasPin()) {
+                    if (pin.length >= 4) { auth.setPin(pin); adminOk.value = true } else status.value = "PIN : 4 caractères minimum"
+                } else {
+                    val ok = auth.verify(pin)
+                    adminOk.value = ok
+                    if (!ok) status.value = "PIN incorrect ou verrouillé (30 s)"
+                }
+            } catch (e: Throwable) {
+                DiagLog.add("Erreur admin : ${e::class.java.simpleName}: ${e.message}")
+                status.value = "Erreur admin : ${e.message ?: e::class.java.simpleName}"
+            }
+        }
     }
     fun adminLogout() { adminOk.value = false }
 
