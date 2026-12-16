@@ -11,6 +11,11 @@ class ArchivpnApp : Application() {
     override fun onCreate() {
         super.onCreate()
         DiagLog.init(this)
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            DiagLog.add("CRASH ${t.name}: ${android.util.Log.getStackTraceString(e)}")
+            prev?.uncaughtException(t, e)
+        }
         VpnController.init(this)
         logPreviousExits()
     }
